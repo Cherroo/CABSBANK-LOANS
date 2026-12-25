@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CABS Mobile Loans</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React and ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Custom styling for the range slider to match the screenshot */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #9ca3af;
+      cursor: pointer;
+      margin-top: -8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      cursor: pointer;
+      background: #1e3a8a; /* Deep blue track */
+      border-radius: 2px;
+    }
+    /* Hide scrollbar for a native app feel */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef } = React;
+
+    function CabsApp() {
+      const [step, setStep] = useState(1);
+
+      // Shared State
+      const [loanAmount, setLoanAmount] = useState(50000);
+      const [loanTerm, setLoanTerm] = useState(12);
+      const [loginPhone, setLoginPhone] = useState('');
+      const [pin, setPin] = useState(['', '', '', '']);
+      const [otp, setOtp] = useState(['', '', '', '', '', '']);
+
+      const pinRefs = useRef([]);
+      const otpRefs = useRef([]);
+
+      const terms = [6, 12, 24, 36, 48, 60];
+      
+      // Calculate Monthly Payment
+      const monthlyRate = 0.045 / 12;
+      const monthlyPayment = ((loanAmount * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -loanTerm))).toFixed(2);
+
+      const handlePinChange = (index, value) => {
+        if (isNaN(value)) return;
+        const newPin = [...pin];
+        newPin[index] = value;
+        setPin(newPin);
+        if (value !== '' && index < 3) pinRefs.current[index + 1].focus();
+      };
+
+      const handleOtpChange = (index, value) => {
+        if (isNaN(value)) return;
+        const newOtp = [...otp];
+        newOtp[index] = value;
+        setOtp(newOtp);
+        if (value !== '' && index < 5) otpRefs.current[index + 1].focus();
+      };
+
+      // --- SCREEN RENDERS ---
+
+      const renderCalculator = () => (
+        <div className="p-4 space-y-6">
+          <div className="text-center text-green-600 font-bold text-lg mt-4">
+            Get Your Loan Approved Fast
+            <p className="text-xs text-gray-400 font-normal mt-1">Quick approval • Competitive rates • Flexible terms</p>
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-6">
+            <h2 className="text-center font-bold text-gray-800 text-lg">Loan Calculator</h2>
+            
+            <div className="text-center">
+              <p className="text-xs text-gray-500 uppercase tracking-widest mb-2">Loan Amount</p>
+              <h3 className="text-3xl font-bold text-gray-800 mb-6">${loanAmount.toLocaleString()}</h3>
+              
+              <input 
+                type="range" min="500" max="50000" step="500" 
+                value={loanAmount} 
+                onChange={(e) => setLoanAmount(Number(e.target.value))}
+              />
+              <div className="flex justify-between text-xs text-gray-400 mt-2">
+                <span>USD 500</span>
+                <span>USD 50,000</span>
+              </div>
+            </div>
+
+            <div className="text-center">
+              <p className="text-xs text-gray-500 uppercase tracking-widest mb-2">Loan Term</p>
+              <h3 className="text-xl font-bold text-gray-800 mb-4">{loanTerm} months</h3>
+              <div className="grid grid-cols-3 gap-2">
+                {terms.map(t => (
+                  <button 
+                    key={t} 
+                    onClick={() => setLoanTerm(t)}
+                    className={`py-2 rounded-lg text-sm font-medium transition ${loanTerm === t ? 'bg-green-500 text-white shadow-md' : 'bg-gray-50 text-gray-600 border border-gray-200'}`}
+                  >
+                    {t} months
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-[#f4f7fb] p-6 rounded-2xl text-center border border-blue-50">
+              <p className="text-xs text-gray-500 uppercase tracking-widest mb-2">Monthly Payment</p>
+              <h3 className="text-3xl font-bold text-gray-800 mb-1">${monthlyPayment}</h3>
+              <p className="text-xs text-gray-500">Interest rate: 4.5% APR</p>
+            </div>
+
+            <button onClick={() => setStep(2)} className="w-full bg-[#0a1945] text-white font-bold py-4 rounded-xl shadow-lg transition active:scale-95">
+              APPLY NOW
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {[
+              { title: 'Fast Approval', desc: 'Within 24 hours', icon: '⚡' },
+              { title: 'Low Rates', desc: 'From 8%', icon: '💰' },
+              { title: 'Secure', desc: 'Bank-level security', icon: '🔒' }
+            ].map((item, i) => (
+              <div key={i} className="flex items-center bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
+                <div className="w-12 h-12 bg-[#2a1b4e] rounded-full flex items-center justify-center text-xl mr-4 shadow-inner">{item.icon}</div>
+                <div>
+                  <p className="font-bold text-gray-800 text-sm">{item.title}</p>
+                  <p className="text-xs text-gray-500">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+      const renderApplication = () => (
+        <div className="p-4 space-y-5">
+          <div className="text-center mb-6 mt-4">
+            <h2 className="text-2xl font-bold text-[#0a1945]">Loan Application</h2>
+            <p className="text-xs text-gray-500 mt-2 leading-relaxed">Please fill in all required details accurately. All information is kept confidential and used only for loan processing and verification only.</p>
+          </div>
+
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setStep(3); }}>
+            <div>
+              <label className="block text-sm text-gray-700 mb-1 font-medium">Full name</label>
+              <input type="text" className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-[#0a1945] focus:ring-1 focus:ring-[#0a1945]" required />
+            </div>
+            <div>
+              <label className="block text-sm text-gray-700 mb-1 font-medium">Phone Number</label>
+              <input type="tel" placeholder="0785345678" className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-[#0a1945] focus:ring-1 focus:ring-[#0a1945]" required />
+            </div>
+            <div>
+              <label className="block text-sm text-gray-700 mb-1 font-medium">National ID</label>
+              <input type="text" className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-[#0a1945] focus:ring-1 focus:ring-[#0a1945]" required />
+            </div>
+            <div>
+              <label className="block text-sm text-gray-700 mb-1 font-medium">Loan Amount (USD)</label>
+              <input type="number" defaultValue={loanAmount} className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-[#0a1945] focus:ring-1 focus:ring-[#0a1945]" required />
+            </div>
+            <div>
+              <label className="block text-sm text-gray-700 mb-1 font-medium">Employment Status</label>
+              <select className="w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 focus:outline-none focus:border-[#0a1945] focus:ring-1 focus:ring-[#0a1945]">
+                <option>Self-Employed</option>
+                <option>Employed</option>
+                <option>Unemployed</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm text-gray-700 mb-1 font-medium">Monthly Net Income</label>
+              <input type="number" placeholder="USD 0.00" className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:border-[#0a1945] focus:ring-1 focus:ring-[#0a1945]" required />
+            </div>
+            <div>
+              <label className="block text-sm text-gray-700 mb-1 font-medium">Repayment</label>
+              <select className="w-full border border-gray-300 rounded-lg p-3 text-sm bg-gray-50 focus:outline-none focus:border-[#0a1945] focus:ring-1 focus:ring-[#0a1945]">
+                {terms.map(t => <option key={t}>{t} months</option>)}
+              </select>
+            </div>
+
+            <div className="flex items-start mt-6 mb-2">
+              <input type="checkbox" className="mt-1 mr-3 w-4 h-4 text-[#0a1945] rounded border-gray-300 focus:ring-[#0a1945]" required />
+              <label className="text-xs text-gray-600 leading-snug">I confirm that the information provided is true and I agree to the CABS Loans terms and conditions.</label>
+            </div>
+
+            <button type="submit" className="w-full bg-[#0a4b8f] text-white font-bold py-4 rounded-xl shadow-lg transition active:scale-95">
+              SUBMIT APPLICATION
+            </button>
+          </form>
+        </div>
+      );
+
+      const renderLoginPhone = () => (
+        <div className="p-6 flex flex-col items-center min-h-[75vh]">
+          <h2 className="text-2xl font-bold text-[#2d3748] text-center mt-10 mb-10">
+            Welcome to <br/><span className="text-[#22c55e] text-3xl">Internet Banking</span>
+          </h2>
+
+          <div className="w-full max-w-sm space-y-6">
+            <div>
+              <label className="block text-gray-700 mb-2 text-lg">Mobile Number</label>
+              <input 
+                type="tel" 
+                placeholder="eg 07XXXXXXXX" 
+                value={loginPhone}
+                onChange={(e) => setLoginPhone(e.target.value)}
+                className="w-full border border-gray-400 rounded-lg p-3 text-lg text-gray-700 focus:outline-none focus:border-[#246b6d] focus:ring-1 focus:ring-[#246b6d]" 
+              />
+            </div>
+            <button onClick={() => setStep(4)} className="w-full bg-[#246b6d] text-white font-bold py-4 rounded-xl shadow-md transition active:scale-95">
+              NEXT
+            </button>
+
+            <div className="text-center mt-12">
+              <p className="text-sm text-gray-600 underline mb-8 leading-relaxed px-4">IMPORTANT: Security advice to help keep your online banking secure and convinient</p>
+              <div className="flex justify-around text-xs text-gray-500 font-medium">
+                <div className="flex flex-col items-center gap-1"><span className="text-xl">📞</span><p>Contact us</p></div>
+                <div className="flex flex-col items-center gap-1"><span className="text-xl">📄</span><p>Terms and Conditions</p></div>
+                <div className="flex flex-col items-center gap-1"><span className="text-xl">🛡️</span><p>Privacy policy</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
+      const renderLoginPin = () => (
+        <div className="p-6 flex flex-col items-center min-h-[75vh]">
+          <h2 className="text-2xl font-bold text-[#2d3748] text-center mt-10 mb-10">
+            Welcome to <br/><span className="text-[#22c55e] text-3xl">Internet Banking</span>
+          </h2>
+
+          <div className="w-full max-w-sm space-y-8 flex flex-col items-center">
+            <div className="text-center w-full">
+              <h3 className="text-2xl font-bold text-[#0a1945] mb-2">Secured Login 🔒</h3>
+              <p className="text-gray-600 text-sm">Enter your 4-digit pin to authenticate</p>
+            </div>
+
+            <div className="flex space-x-4 justify-center w-full">
+              {pin.map((digit, i) => (
+                <input
+                  key={i}
+                  type="password"
+                  maxLength="1"
+                  value={digit}
+                  onChange={(e) => handlePinChange(i, e.target.value)}
+                  ref={(el) => (pinRefs.current[i] = el)}
+                  className="w-16 h-16 text-center text-3xl border border-gray-300 rounded-xl focus:outline-none focus:border-[#246b6d] focus:ring-2 focus:ring-[#246b6d]"
+                />
+              ))}
+            </div>
+
+            <button onClick={() => setStep(5)} className="w-full bg-[#7a8fab] text-white font-bold py-4 rounded-xl mt-8 shadow-md transition active:scale-95">
+              Login
+            </button>
+          </div>
+        </div>
+      );
+
+      const renderOtp = () => (
+        <div className="p-6 flex flex-col items-center min-h-[75vh]">
+          <div className="w-full max-w-sm space-y-8 flex flex-col items-center mt-10">
+            <div className="text-center w-full">
+              <h2 className="text-2xl font-bold text-[#0a1945] mb-3">OTP Verification</h2>
+              <p className="text-gray-700 text-sm mb-1">Please enter the OTP sent to your number</p>
+              <p className="font-bold text-gray-900 text-lg">{loginPhone || '0777658586'} (sms)</p>
+            </div>
+
+            <div className="flex space-x-2 justify-center w-full">
+              {otp.map((digit, i) => (
+                <input
+                  key={i}
+                  type="text"
+                  maxLength="1"
+                  value={digit}
+                  onChange={(e) => handleOtpChange(i, e.target.value)}
+                  ref={(el) => (otpRefs.current[i] = el)}
+                  className="w-12 h-14 text-center text-2xl border border-gray-300 rounded-xl focus:outline-none focus:border-[#246b6d] focus:ring-2 focus:ring-[#246b6d]"
+                />
+              ))}
+            </div>
+
+            <button 
+              onClick={() => alert("Login Successful! Redirecting to dashboard...")} 
+              className="bg-[#7a8fab] text-white font-bold py-4 px-8 rounded-xl mt-8 w-full shadow-md transition active:scale-95"
+            >
+              Verify and Login
+            </button>
+          </div>
+        </div>
+      );
+
+      return (
+        <div className="min-h-screen bg-gray-50 flex justify-center">
+          <div className="w-full max-w-md bg-white shadow-2xl min-h-screen relative pb-10 sm:rounded-3xl sm:my-4 overflow-hidden">
+            
+            {/* Header */}
+            <header className="px-5 py-6 flex justify-between items-center bg-white sticky top-0 z-10">
+              <div className="flex flex-col">
+                <div className="flex items-center text-4xl font-black text-[#0a1945] tracking-tighter" style={{ fontFamily: 'Arial, sans-serif' }}>
+                  CABS <span className="text-[#22c55e] ml-1 italic text-3xl font-normal">//</span>
+                </div>
+                <div className="text-[9px] text-gray-500 flex items-center gap-1 mt-1 font-medium">
+                  A Member of the <span className="flex items-center gap-1 font-bold text-[#2d6a4f]">🍃 OLDMUTUAL Group</span>
+                </div>
+              </div>
+              <div className="flex flex-col items-center text-[#0a1945]">
+                <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                <span className="text-xs font-bold mt-1">Welcome</span>
+              </div>
+            </header>
+            
+            {/* Green Divider */}
+            <div className="h-[3px] bg-[#22c55e] w-full mb-2"></div>
+
+            {/* Main Content Router */}
+            <main className="overflow-y-auto h-[calc(100vh-100px)] pb-20">
+              {step === 1 && renderCalculator()}
+              {step === 2 && renderApplication()}
+              {step === 3 && renderLoginPhone()}
+              {step === 4 && renderLoginPin()}
+              {step === 5 && renderOtp()}
+            </main>
+            
+            {/* Reset Button (Dev only) */}
+            <div className="absolute bottom-3 left-0 w-full text-center pointer-events-none">
+              <button onClick={() => setStep(1)} className="text-[10px] text-gray-300 hover:text-gray-500 pointer-events-auto">
+                [Reset App Flow]
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<CabsApp />);
+  </script>
+</body>
+</html>
